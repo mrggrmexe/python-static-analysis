@@ -1,5 +1,7 @@
-import pytest
+from secrets import token_hex
 from unittest import mock
+
+import pytest
 
 from ru.hse.OperationException import OperationException
 from ru.hse.client.AccountManager import AccountManager
@@ -10,8 +12,25 @@ from ru.hse.OperationResponse import OperationResponse
 
 class TestServerlessAccountManagerAuth:
     def setup_method(self):
+        self.password = token_hex(8)
         self.data_source = mock.create_autospec(IAccountDataSource)
         self.auth_source = mock.create_autospec(IAuthorizationSource)
+
+    def test_missing_auth_source_returns_connection_errors(self):
+        manager = AccountManager(self.auth_source, self.data_source)
+        self.auth_source.login.return_value = OperationResponse(
+            OperationResponse.SUCCEED, 1
+        )
+        account = manager.login("user", self.password)
+        assert account is not None
+        with mock.patch.object(manager, "server_auth_data", None):
+            responses = (
+                manager.call_register("user", self.password),
+                manager.call_login("user", self.password),
+                manager.call_logout(account),
+            )
+        for response in responses:
+            assert response.code == OperationResponse.CONNECTION_ERROR
 
     def test_register_and_logout_with_zero_session(self):
         manager = AccountManager(self.auth_source, self.data_source)
@@ -20,7 +39,7 @@ class TestServerlessAccountManagerAuth:
         )
         self.auth_source.logout.return_value = OperationResponse.SUCCEED_RESPONSE
 
-        account = manager.register("user", "somePassword")
+        account = manager.register("user", self.password)
 
         assert account is not None
         assert account.active_session == 0
@@ -32,7 +51,7 @@ class TestServerlessAccountManagerAuth:
         error = OperationResponse(OperationResponse.ALREADY_INITIATED)
         self.auth_source.register.return_value = error
 
-        assert manager.register("user", "somePassword") is None
+        assert manager.register("user", self.password) is None
         (exception,) = manager.get_exceptions()
         assert exception.response is error
 
@@ -41,7 +60,7 @@ class TestServerlessAccountManagerAuth:
         unexpected = OperationResponse(OperationResponse.NO_MONEY)
         self.auth_source.register.return_value = unexpected
 
-        assert manager.register("user", "somePassword") is None
+        assert manager.register("user", self.password) is None
         (exception,) = manager.get_exceptions()
         assert exception.response.code == OperationResponse.INCORRECT_RESPONSE
         assert exception.response.body is unexpected
@@ -49,7 +68,6 @@ class TestServerlessAccountManagerAuth:
     def test_login_success(self):
         # arrange
         correct_login = "user"
-        correct_password = "somePassword"
         correct_session = 1
 
         # record
@@ -61,7 +79,7 @@ class TestServerlessAccountManagerAuth:
         account_manager = AccountManager(self.auth_source, self.data_source)
 
         # act
-        account = account_manager.login(correct_login, correct_password)
+        account = account_manager.login(correct_login, self.password)
 
         # assert
         assert account is not None, "Account is null after succeed login"
@@ -73,7 +91,6 @@ class TestServerlessAccountManagerAuth:
     def test_call_login_invalid_credentials(self):
         # arrange
         correct_login = "user"
-        incorrect_password = "wrongPassword"  # Исправлено: должно отличаться от корректного пароля в коде Java (в оригинале оба были somePassword)
 
         # record
         self.auth_source.login.return_value = OperationResponse(
@@ -84,7 +101,7 @@ class TestServerlessAccountManagerAuth:
         account_manager = AccountManager(self.auth_source, self.data_source)
 
         # act
-        account = account_manager.login(correct_login, incorrect_password)
+        account = account_manager.login(correct_login, self.password)
         exceptions = account_manager.get_exceptions()
 
         if exceptions:
@@ -116,7 +133,6 @@ class TestServerlessAccountManagerAuth:
     def test_call_login_already_logged_remote(self):
         # arrange
         correct_login = "user"
-        incorrect_password = "somePassword"
         correct_session = 1
 
         # record
@@ -128,7 +144,7 @@ class TestServerlessAccountManagerAuth:
         account_manager = AccountManager(self.auth_source, self.data_source)
 
         # act
-        account = account_manager.login(correct_login, incorrect_password)
+        account = account_manager.login(correct_login, self.password)
         exceptions = account_manager.get_exceptions()
         exc = exceptions[0] if exceptions else None
 
@@ -150,7 +166,6 @@ class TestServerlessAccountManagerAuth:
     def test_call_login_already_logged_local(self):
         # arrange
         correct_login = "user"
-        incorrect_password = "somePassword"
         correct_session = 1
 
         # record
@@ -161,10 +176,10 @@ class TestServerlessAccountManagerAuth:
 
         # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
-        account_manager.login(correct_login, incorrect_password)
+        account_manager.login(correct_login, self.password)
 
         # act
-        account = account_manager.login(correct_login, incorrect_password)
+        account = account_manager.login(correct_login, self.password)
         exceptions = account_manager.get_exceptions()
         exc = (
             exceptions[-1] if exceptions else None
@@ -191,7 +206,6 @@ class TestServerlessAccountManagerAuth:
     def test_logout_success(self):
         # arrange
         correct_login = "user"
-        correct_password = "somePassword"
         correct_session = 1
 
         # record
@@ -204,7 +218,7 @@ class TestServerlessAccountManagerAuth:
 
         # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
-        account = account_manager.login(correct_login, correct_password)
+        account = account_manager.login(correct_login, self.password)
 
         # act
         logout_result = account_manager.logout(account)
@@ -220,7 +234,6 @@ class TestServerlessAccountManagerAuth:
     def test_logout_not_logged_remote(self):
         # arrange
         correct_login = "user"
-        correct_password = "somePassword"
         correct_session = 1
 
         # record
@@ -233,7 +246,7 @@ class TestServerlessAccountManagerAuth:
 
         # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
-        account = account_manager.login(correct_login, correct_password)
+        account = account_manager.login(correct_login, self.password)
 
         # act
         logout_result = account_manager.logout(account)
@@ -259,7 +272,6 @@ class TestServerlessAccountManagerAuth:
     def test_logout_not_logged_local(self):
         # arrange
         correct_login = "user"
-        correct_password = "somePassword"
         correct_session = 1
 
         # record
@@ -272,7 +284,7 @@ class TestServerlessAccountManagerAuth:
 
         # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
-        account = account_manager.login(correct_login, correct_password)
+        account = account_manager.login(correct_login, self.password)
         account_manager.logout(account)  # First logout call
 
         # act
@@ -361,7 +373,7 @@ class TestServerlessAccountManagerAuth:
         account_manager = AccountManager(self.auth_source, self.data_source)
 
         # act
-        account = account_manager.login(None, "password")
+        account = account_manager.login(None, self.password)
         exceptions = (
             account_manager.get_exceptions()
         )  # Предполагаем метод get_exceptions() вместо Java-коллекции
@@ -439,7 +451,6 @@ class TestServerlessAccountManagerAuth:
     def test_logout_incorrect_session(self):
         # arrange
         correct_login = "user"
-        correct_password = "somePassword"
         correct_session = 1
         incorrect_session = 9
 
@@ -453,7 +464,7 @@ class TestServerlessAccountManagerAuth:
 
         # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
-        account = account_manager.login(correct_login, correct_password)
+        account = account_manager.login(correct_login, self.password)
         account.active_session = incorrect_session
 
         # act

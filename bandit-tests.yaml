@@ -1,0 +1,5 @@
+# pytest rewrites assertions in the project's Test*.py modules.
+assert_used:
+  skips:
+    - "tests/ru/hse/Test*.py"
+    - "tests/ru/hse/client/Test*.py"

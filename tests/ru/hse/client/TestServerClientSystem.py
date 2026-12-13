@@ -1,8 +1,11 @@
 import os
+import shutil
 import time
 from pathlib import Path
-from random import randint
-from subprocess import PIPE, Popen, TimeoutExpired
+from secrets import token_hex
+
+# Used only to start and stop the bundled test server.
+from subprocess import PIPE, Popen, TimeoutExpired  # nosec B404
 
 import pytest
 import requests
@@ -39,8 +42,12 @@ class TestServerClientSystem:
 
         project_root = Path(__file__).resolve().parents[4]
         jar_path = project_root / "server" / "HomeTask04Java.jar"
-        process = Popen(
-            ["java", "-jar", str(jar_path)],
+        java = shutil.which("java")
+        if not java or not Path(java).is_absolute():
+            pytest.fail("A Java runtime on an absolute PATH entry is required")
+        # No shell, both the runtime and project JAR have absolute paths.
+        process = Popen(  # nosec B603
+            [java, "-jar", str(jar_path)],
             cwd=tmp_path_factory.mktemp("server"),
             stdin=PIPE,
             text=True,
@@ -64,11 +71,12 @@ class TestServerClientSystem:
 
     def test_client_register_success(self):
         # arrange
-        rand_value = randint(0, 2000)
+        rand_value = token_hex(6)
+        password = token_hex(8)
         login = f"loginRegisterCorrect_{rand_value}"
 
         # act
-        account = self.client.register(login, "somePassword")
+        account = self.client.register(login, password)
 
         # assert
         assert account is not None
@@ -77,13 +85,14 @@ class TestServerClientSystem:
 
     def test_client_login_success(self):
         # arrange
-        rand_value = randint(0, 2000)
+        rand_value = token_hex(6)
+        password = token_hex(8)
         login = f"loginCorrectForRelogin_{rand_value}"
-        account = self.client.register(login, "somePassword")
+        account = self.client.register(login, password)
         self.client.logout(account)
 
         # act
-        account = self.client.login(login, "somePassword")
+        account = self.client.login(login, password)
 
         # assert
         assert account is not None

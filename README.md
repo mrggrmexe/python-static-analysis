@@ -89,18 +89,13 @@ pyrefly check
 vulture src vulture_whitelist.py
 vulture tests vulture_whitelist.py
 bandit -r src
+bandit -r tests -c bandit-tests.yaml
 pytest
 ```
 
 Pyrefly читает исходный `pyrefly.toml`. Для Vulture в [отчёте](reports/vulture/README.md) приведены результаты до и после очистки и обоснования всех записей в `vulture_whitelist.py`.
 
-Дополнительная проверка безопасности тестов:
-
-```bash
-bandit -r tests
-```
-
-Замечания в тестах оцениваются отдельно с учётом особенностей фикстур, моков и тестовых конструкций.
+Bandit проверяет `src` без фильтра по уровню. Для тестов [отдельная конфигурация](bandit-tests.yaml) учитывает использование `assert` в pytest. В [отчёте Bandit](reports/bandit/README.md) приведены результаты обоих запусков, обоснования исключений и команды для их проверки.
 
 ## Структура репозитория
 

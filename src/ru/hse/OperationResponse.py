@@ -1,5 +1,7 @@
 import base64
-import pickle
+
+# Only dumps is used for the existing output format. Never load pickle data.
+import pickle  # nosec B403
 from io import BytesIO
 from typing import Any
 

@@ -22,7 +22,7 @@ class AccountManager:
         self.init(serv, server_accounts_data)
 
     @staticmethod
-    def get_encoded_password(password: str = "") -> Optional[str]:
+    def get_encoded_password(password: Optional[str] = None) -> Optional[str]:
         return f"encoded_{password}" if password else None
 
     def init(self, auth_source: IAuthorizationSource, data_source: IAccountDataSource):
@@ -108,7 +108,8 @@ class AccountManager:
         return OperationResponse(OperationResponse.SUCCEED, account)
 
     def call_register(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
+        if self.server_auth_data is None:
+            return OperationResponse.CONNECTION_ERROR_RESPONSE
         response = self.server_auth_data.register(login, password)
         if response.code in (
             OperationResponse.CONNECTION_ERROR,
@@ -119,7 +120,8 @@ class AccountManager:
         return self._session_response(login, response)
 
     def call_login(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
+        if self.server_auth_data is None:
+            return OperationResponse.CONNECTION_ERROR_RESPONSE
         response = self.server_auth_data.login(login, password)
         if response.code in (
             OperationResponse.CONNECTION_ERROR,
@@ -131,7 +133,8 @@ class AccountManager:
         return self._session_response(login, response)
 
     def call_logout(self, account: Account) -> OperationResponse:
-        assert self.server_auth_data is not None
+        if self.server_auth_data is None:
+            return OperationResponse.CONNECTION_ERROR_RESPONSE
         session = account.get_active_session()
         if session is None:
             return OperationResponse(code=OperationResponse.NOT_LOGGED)

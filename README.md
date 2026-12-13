@@ -1,34 +1,45 @@
-# Статический анализ и CI
+# Задание 6. Аналитический отчёт
 
-Задание 6. Python-клиент для работы со счетами, тесты и Java-сервер для системных проверок.
+**90 тестов пройдено. Все шесть проверок вернули код 0.** [GitHub Actions](https://github.com/mrggrmexe/python-static-analysis/actions/workflows/static-analysis.yml) публикует фактический отчёт в **Summary** и в артефакте `static-analysis-report` каждого успешного запуска.
 
-[Аналитический отчёт](reports/analysis.md) · [Исходные результаты](reports/baseline/README.md) · [Итоговый вывод](reports/final.md) · [GitHub Actions](https://github.com/mrggrmexe/python-static-analysis/actions/workflows/static-analysis.yml)
+## Результаты
 
-## Локальный запуск
+Полный вывод анализаторов [до исправлений](https://github.com/mrggrmexe/python-static-analysis/tree/1ed1d5f9909ac1c5023a42a1ca99032b31e36797/reports/baseline) и [после них](https://github.com/mrggrmexe/python-static-analysis/blob/1ed1d5f9909ac1c5023a42a1ca99032b31e36797/reports/final.md).
 
-Нужны Python 3.12 и Java 17 или выше в `PATH`. Системные тесты сами запускают сервер на порту 7000 с временной базой. Для уже запущенного сервера задайте `SERVER_URL`.
+| Проверка | До | После |
+|---|---|---|
+| Black | `12 files would be reformatted`, ещё 1 файл не разобран | `19 files would be left unchanged` |
+| Flake8 | 56 замечаний, включая `E999 IndentationError` | Нет сообщений |
+| CCR001 | 4 метода выше порога, максимум `11 > 7` | Нет превышений, максимум 7 |
+| Pyrefly | `39 errors (1 warning)` | `0 errors` |
+| Vulture | 38 замечаний в `src`, 117 в `tests` | Нет сообщений с белым списком |
+| Bandit | 12 замечаний в `src`, 182 в `tests` | `No issues identified.` с учётом исключений |
+| pytest | `4 errors during collection` | `90 passed` |
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-python -m pip check
-```
+В исходном `AccountManager.py` метод `call_register` оказался вне класса. Ошибка отступа на строке 117 прервала разбор файла. Bandit его пропустил, pytest не смог собрать четыре модуля. После исправления проверки повторили.
 
-### Последовательность проверок
+## Исправления
 
-```bash
-black --check --diff .
-flake8 src --extend-ignore=CCR001
-flake8 src --select=CCR001 --max-cognitive-complexity=7
-pyrefly check
-vulture src vulture_whitelist.py
-vulture tests vulture_whitelist.py
-bandit -r src
-bandit -r tests -c bandit-tests.yaml
-pytest
-```
+**Black и Flake8.** Black отформатировал 13 файлов, исправив пустые строки и окончания файлов (E303, E305, W292, W293). В [.flake8](.flake8) лимит E501 согласован с Black — 88 символов. Разбор через `partition` и `split` устранил E203 в срезах. Удалены лишние и повторные импорты (F401, F811), генератор с необъявленным `random` и ветка с неопределённым `timeout` и ошибочным `sleep("5")` (F821). CCR001 проверяется отдельно.
 
-## Отчёт GitHub Actions
+**Сложность.** Общая обработка ответов в `_balance_response` снизила сложность `withdraw` с 11 до 5, `deposit` с 8 до 2 и `get_balance` с 9 до 3. Выделение `_decode_body` снизило сложность `from_string` с 8 до 5 и сохранило разделители внутри текста.
 
-[Workflow](.github/workflows/static-analysis.yml) выполняет эти команды по порядку при `push` и `pull_request`. При ошибке цепочка останавливается, вывод выполненных проверок остаётся в **Summary**. После успешного запуска в **Artifacts** доступен архив `static-analysis-report` с файлом `static-analysis.md`.
+**Pyrefly.** Отступ вызвал 6 ошибок разбора, 17 сообщений об отсутствующих методах и 4 о пропущенном возврате. Уточнены типы сессии, ответов и списка исключений, поддерживающего срезы. Если пароль равен `None`, клиент отклоняет запрос до обращения к API. Конструктор `OperationException` получает один ответ, `__str__` возвращает строку без вызова её как функции. Параметр `deposit` назван `balance` по интерфейсу, в JSON сохранено поле `amount`. Добавлены `types-requests`. Исходный [pyrefly.toml](pyrefly.toml) не изменён.
+
+**Vulture.** Удалены недостижимые ветки, `helper_function`, `ping_server`, `get_account_manager` и семь лишних экземпляров ответов. Генератор ключей (B311) записывал строки в `list[None]`, хотя список никто не читал, поэтому его удалили. В тестах убраны лишние переменные и повторные настройки моков. В трёх сценариях `pytest.raises` теперь проверяет ожидаемое исключение вместо его подавления. Опечатка `activeSession` исправлена на `active_session`.
+
+Без [белого списка](vulture_whitelist.py) остаются 5 замечаний в `src` и 6 в `tests`. Обращения к `Client`, `ping` и `SUCCEED_RESPONSE` видны только в тестах. Библиотека `unittest.mock` читает `side_effect`, а pytest вызывает `server_for_tests` через `autouse=True`. Для `return_value` исключение больше не требуется, поскольку тесты читают его явно.
+
+**Bandit.** Для `deposit` восстановлена проверка TLS (B501). У всех шести HTTP-операций есть тайм-ауты соединения и чтения в 3,05 и 10 секунд (B113). Явная проверка источника авторизации вместо `assert` работает и при `python -O` (B101). Пароль по умолчанию заменён на `None` (B107). Для `ping` используются системные каталоги, аргументы без оболочки, тайм-аут 5 секунд и ограничение повторов через `retry_count` (B602, B607).
+
+В тестах B105 и B311 относились к вымышленным паролям и суффиксам логинов. Теперь они создаются через `secrets.token_hex`. Вместо подавления ошибок остановки сервера обрабатывается `TimeoutExpired` (B110). [Настройка Bandit](bandit-tests.yaml) исключает только B101 в модулях pytest, где `assert` проверяет результаты. Фильтрации по уровню нет.
+
+Контрольный запуск с `--ignore-nosec` без конфигурации тестов показал 167 проверок `assert` в pytest и пять точечных исключений.
+
+- B403 в [OperationResponse](src/ru/hse/OperationResponse.py). Импорт нужен для сохранения формата вывода `pickle.dumps`. Входящие сообщения через pickle не читаются.
+- B404 и B603 в [ApiClient](src/ru/hse/client/ApiClient.py) относятся к импорту и вызову `subprocess`. Путь к `ping` абсолютный, имя узла передаётся одним аргументом. Пустое имя, ведущий дефис и нулевой байт отклоняются.
+- B404 и B603 в [системных тестах](tests/ru/hse/client/TestServerClientSystem.py) нужны для запуска Java без оболочки. Используются абсолютные пути к Java из доверенного `PATH` и к серверу из проекта.
+
+**Тесты и CI.** Сессия 0 допустима, поэтому отсутствие сессии проверяется через `is None`. Системные тесты используют временную базу и ждут готовности HTTP-сервера. В `server/` оставлены 25 JAR, которые загружались при проверке всех шести операций API на Java 17 и 25.
+
+[Workflow](.github/workflows/static-analysis.yml) устанавливает Python 3.12, Java 17 и [зависимости](requirements-dev.txt). При `push` и `pull_request` проверки идут по порядку из таблицы. [Скрипт](.github/scripts/check.sh) сохраняет вывод и возвращает код команды. При ошибке следующие проверки не запускаются.

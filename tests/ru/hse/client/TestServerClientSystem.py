@@ -70,31 +70,25 @@ class TestServerClientSystem:
         self.client = Client(os.getenv("SERVER_URL", "http://localhost:7000"), None)
 
     def test_client_register_success(self):
-        # arrange
         rand_value = token_hex(6)
         password = token_hex(8)
         login = f"loginRegisterCorrect_{rand_value}"
 
-        # act
         account = self.client.register(login, password)
 
-        # assert
         assert account is not None
         assert type(account.active_session) is int
         assert self.client.logout(account)
 
     def test_client_login_success(self):
-        # arrange
         rand_value = token_hex(6)
         password = token_hex(8)
         login = f"loginCorrectForRelogin_{rand_value}"
         account = self.client.register(login, password)
         self.client.logout(account)
 
-        # act
         account = self.client.login(login, password)
 
-        # assert
         assert account is not None
         assert type(account.active_session) is int
         assert self.client.logout(account)

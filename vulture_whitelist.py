@@ -1,5 +1,3 @@
-"""Static references for Vulture. See reports/vulture/README.md."""
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -16,8 +14,7 @@ if TYPE_CHECKING:
     ApiClient.ping
     OperationResponse.SUCCEED_RESPONSE
 
-    # unittest.mock reads these attributes when a mock is called.
-    mock.Mock.return_value
+    # unittest.mock reads side_effect when the mock is called.
     mock.Mock.side_effect
 
     # pytest invokes this module-scoped fixture via autouse=True.

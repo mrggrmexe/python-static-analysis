@@ -61,22 +61,21 @@ flowchart TD
 
 ### Подготовка окружения
 
-Создайте виртуальное окружение и активируйте его:
+Для воспроизведения [исходных результатов](reports/baseline/README.md) используйте Python 3.12. Для системных тестов нужен доступный в `PATH` исполняемый файл `java` версии 17 или выше.
 
 ```bash
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
 Для Windows PowerShell команда активации: `.venv\Scripts\Activate.ps1`.
 
-Установите зависимости приложения согласно конфигурации проекта, а также инструменты анализа. Если инструменты ещё не включены в зависимости проекта, их можно установить отдельно:
+Установите инструменты анализа вместе с зависимостями проекта из `requirements.txt`:
 
 ```bash
-python -m pip install black flake8 flake8-cognitive-complexity pyrefly vulture bandit pytest
+python -m pip install -r requirements-dev.txt
+python -m pip check
 ```
-
-Для воспроизводимых запусков используйте версии зависимостей, зафиксированные в проекте и CI.
 
 ### Последовательность проверок
 

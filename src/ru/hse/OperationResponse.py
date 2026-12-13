@@ -1,12 +1,9 @@
 import base64
 import pickle
-from typing import Any, Optional, Union
-
-import javaobj
-from javaobj import load
 from io import BytesIO
+from typing import Any
 
-from javaobj.v2.transformers import JavaInt
+from javaobj import load
 
 
 class OperationResponse:
@@ -58,17 +55,18 @@ class OperationResponse:
         try:
             if ind > -1:
                 code = int(string[:ind])
-                string = string[ind + 1 :]
+                mode_start = ind + 1
+                string = string[mode_start:]
                 ind = string.find("|")
                 mode = int(string[:ind])
+                body_start = ind + 1
+                body = string[body_start:]
                 if mode == 1:
-                    return OperationResponse(code, string[ind + 1 :])
+                    return OperationResponse(code, body)
                 elif mode == 2:
-                    return OperationResponse(
-                        code, cls._response_from_string(string[ind + 1 :])
-                    )
+                    return OperationResponse(code, cls._response_from_string(body))
                 elif mode == 3:
-                    return OperationResponse(code, cls.from_string(string[ind + 1 :]))
+                    return OperationResponse(code, cls.from_string(body))
                 elif False:
                     return 42
 

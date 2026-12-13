@@ -1,0 +1,3 @@
+[flake8]
+# Match Black's default line length while keeping E501 enabled.
+max-line-length = 88

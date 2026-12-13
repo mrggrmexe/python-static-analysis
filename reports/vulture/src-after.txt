@@ -1,0 +1,5 @@
+src/ru/hse/client/ApiClient.py:78: unused method 'ping' (60% confidence)
+src/ru/hse/client/Client.py:7: unused class 'Client' (60% confidence)
+src/ru/hse/IAuthorizationSource.py:19: unused method 'ping' (60% confidence)
+src/ru/hse/OperationResponse.py:27: unused variable 'SUCCEED_RESPONSE' (60% confidence)
+src/ru/hse/OperationResponse.py:123: unused attribute 'SUCCEED_RESPONSE' (60% confidence)

@@ -3,7 +3,6 @@ from unittest import mock
 
 from ru.hse.OperationException import OperationException
 from ru.hse.client.Client import Client
-from ru.hse.client.AccountManager import AccountManager
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
 from ru.hse.OperationResponse import OperationResponse
@@ -18,7 +17,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         start_balance = 0.0
 
@@ -46,7 +44,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         start_balance = 0.0
 
@@ -95,7 +92,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         start_balance = 0.0
 
@@ -135,7 +131,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         delta_correct_deposit = 100.0
 
@@ -163,7 +158,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         delta_correct_deposit = 100.0
 
@@ -195,9 +189,7 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
-        start_balance = 0.0
         delta_correct_deposit = 100.0
 
         # record
@@ -237,7 +229,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         start_balance = 0.0
         delta_correct_deposit = 100.0
@@ -252,9 +243,6 @@ class TestServerlessClientIntegrationData:
         self.data_source.deposit.return_value = OperationResponse(
             OperationResponse.NOT_LOGGED, None
         )
-        self.auth_source.login.return_value = OperationResponse(
-            OperationResponse.SUCCEED, session_id
-        )
         self.data_source.get_balance.return_value = OperationResponse(
             OperationResponse.SUCCEED, start_balance
         )
@@ -264,10 +252,8 @@ class TestServerlessClientIntegrationData:
         a = client.login(correct_login, correct_password)
         client.logout(a)
 
-        try:
+        with pytest.raises(OperationException):
             Client.deposit(a, delta_correct_deposit)
-        except OperationException as _:
-            pass
 
         a = client.login(correct_login, correct_password)
 
@@ -291,7 +277,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         delta_correct_deposit = 100.0
 
@@ -329,7 +314,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         start_balance = 0.0
         delta_correct_deposit = 100.0
@@ -351,10 +335,8 @@ class TestServerlessClientIntegrationData:
         client = Client(self.auth_source, self.data_source)
         a = client.login(correct_login, correct_password)
         client.logout(a)
-        try:
+        with pytest.raises(OperationException):
             Client.deposit(a, delta_correct_deposit)
-        except OperationException as _:
-            pass
         a = client.login(correct_login, correct_password)
 
         # act
@@ -437,11 +419,7 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(
-            correct_password
-        )  # Замените на актуальную реализацию получения хеша пароля
         session_id = 1
-        start_balance = 0.0
         delta_withdraw = 100.0
         delta_deposit = 100.0
 
@@ -477,7 +455,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         delta_withdraw = 100.0
 
@@ -516,7 +493,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         start_balance = 0.0
         delta_withdraw = 100.0
@@ -531,9 +507,6 @@ class TestServerlessClientIntegrationData:
         self.data_source.withdraw.return_value = OperationResponse(
             OperationResponse.NOT_LOGGED, None
         )
-        self.auth_source.login.return_value = OperationResponse(
-            OperationResponse.SUCCEED, session_id
-        )
         self.data_source.get_balance.return_value = OperationResponse(
             OperationResponse.SUCCEED, start_balance
         )
@@ -542,10 +515,8 @@ class TestServerlessClientIntegrationData:
         client = Client(self.auth_source, self.data_source)
         account = client.login(correct_login, correct_password)
         client.logout(account)
-        try:
+        with pytest.raises(OperationException):
             Client.withdraw(account, delta_withdraw)
-        except OperationException as _:
-            pass
         new_account = client.login(correct_login, correct_password)
 
         # act
@@ -568,9 +539,7 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
-        start_balance = 0.0
         delta_correct_withdraw = 100.0
 
         # record
@@ -610,7 +579,6 @@ class TestServerlessClientIntegrationData:
         # arrange
         correct_login = "someLogin"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         session_id = 1
         start_balance = 0.0
         delta_correct_withdraw = 100.0

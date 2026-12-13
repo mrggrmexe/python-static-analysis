@@ -75,12 +75,15 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         except Exception as e:
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
 
-    def ping_server(self, host: str):
-        return subprocess.Popen(f"ping -1 {host}", shell=True)
-
     def ping(self, host: str, retry_count: int) -> bool:
-        proc = subprocess.Popen(f"ping -c 1 {host}", shell=True)
-        return proc.wait() == 0
+        """Try once, then retry failed probes up to retry_count times."""
+        if not host or host.startswith("-"):
+            return False
+        for _ in range(1 + max(0, retry_count)):
+            result = subprocess.run(["ping", "-c", "1", host], check=False)
+            if result.returncode == 0:
+                return True
+        return False
 
     def login(self, login: str, password: str) -> OperationResponse:
         data = {"login": login, "password": password}

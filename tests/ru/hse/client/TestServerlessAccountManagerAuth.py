@@ -2,7 +2,6 @@ import pytest
 from unittest import mock
 
 from ru.hse.OperationException import OperationException
-from ru.hse.Account import Account
 from ru.hse.client.AccountManager import AccountManager
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
@@ -51,9 +50,6 @@ class TestServerlessAccountManagerAuth:
         # arrange
         correct_login = "user"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(
-            correct_password
-        )  # Предположим, что метод существует в классе или импортирован
         correct_session = 1
 
         # record
@@ -78,11 +74,6 @@ class TestServerlessAccountManagerAuth:
         # arrange
         correct_login = "user"
         incorrect_password = "wrongPassword"  # Исправлено: должно отличаться от корректного пароля в коде Java (в оригинале оба были somePassword)
-        encodedIncorrect = (
-            AccountManager.get_encoded_password(incorrect_password)
-            if hasattr(AccountManager, "get_encoded_password")
-            else ""
-        )
 
         # record
         self.auth_source.login.return_value = OperationResponse(
@@ -126,7 +117,6 @@ class TestServerlessAccountManagerAuth:
         # arrange
         correct_login = "user"
         incorrect_password = "somePassword"
-        encodedIncorrect = "mocked_encoded"
         correct_session = 1
 
         # record
@@ -161,7 +151,6 @@ class TestServerlessAccountManagerAuth:
         # arrange
         correct_login = "user"
         incorrect_password = "somePassword"
-        encodedIncorrect = "mocked_encoded"
         correct_session = 1
 
         # record
@@ -203,7 +192,6 @@ class TestServerlessAccountManagerAuth:
         # arrange
         correct_login = "user"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         correct_session = 1
 
         # record
@@ -233,7 +221,6 @@ class TestServerlessAccountManagerAuth:
         # arrange
         correct_login = "user"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         correct_session = 1
 
         # record
@@ -273,7 +260,6 @@ class TestServerlessAccountManagerAuth:
         # arrange
         correct_login = "user"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         correct_session = 1
 
         # record
@@ -311,10 +297,6 @@ class TestServerlessAccountManagerAuth:
         ), "Response code is not NOT LOGGED for logout call with no account in cache"
 
     def test_account_manager_init_null_argument_first(self):
-        # arrange
-        manager = None
-        data_source = "some_data_source"  # Предполагаем, что dataSource передается как параметр в Java-версии
-
         # act
         with pytest.raises(OperationException) as excinfo:
             AccountManager(None, self.data_source)
@@ -458,10 +440,8 @@ class TestServerlessAccountManagerAuth:
         # arrange
         correct_login = "user"
         correct_password = "somePassword"
-        encoded_password = AccountManager.get_encoded_password(correct_password)
         correct_session = 1
         incorrect_session = 9
-        delta_correct_deposit = 100.0
 
         # record
         self.auth_source.login.return_value = OperationResponse(
@@ -474,7 +454,7 @@ class TestServerlessAccountManagerAuth:
         # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
         account = account_manager.login(correct_login, correct_password)
-        account.active_session = incorrect_session  # assuming activeSession is named as active_session in Python
+        account.active_session = incorrect_session
 
         # act
         logout_result = account_manager.logout(account)

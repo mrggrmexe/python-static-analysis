@@ -86,17 +86,17 @@ black --check --diff .
 flake8 src --extend-ignore=CCR001
 flake8 src --select=CCR001 --max-cognitive-complexity=7
 pyrefly check
-vulture src
+vulture src vulture_whitelist.py
+vulture tests vulture_whitelist.py
 bandit -r src
 pytest
 ```
 
-Pyrefly должен использовать предоставленную конфигурацию `pyrefly.toml`. При наличии обоснованного белого списка Vulture его необходимо передать анализатору дополнительно.
+Pyrefly читает исходный `pyrefly.toml`. Для Vulture в [отчёте](reports/vulture/README.md) приведены результаты до и после очистки и обоснования всех записей в `vulture_whitelist.py`.
 
-Дополнительный анализ тестового кода:
+Дополнительная проверка безопасности тестов:
 
 ```bash
-vulture tests
 bandit -r tests
 ```
 
@@ -117,7 +117,7 @@ bandit -r tests
 └── README.md                    # Документация проекта
 ```
 
-При необходимости могут использоваться `.flake8` и `vulture_whitelist.py` с обоснованием соответствующих настроек. Фактическая структура приложения и файлов зависимостей определяется исходным проектом.
+Файл `.flake8` согласует длину строки с Black. Файл `vulture_whitelist.py` перечисляет обращения, которые Vulture не видит при раздельной проверке исходников и тестов.
 
 ## Отчётность
 

@@ -22,16 +22,16 @@ class OperationResponse:
     CONNECTION_ERROR = 11
 
     # Предопределенные экземпляры
-    ACCOUNT_MANAGER_RESPONSE = None
-    NO_USER_INCORRECT_PASSWORD_RESPONSE = None
-    UNDEFINED_ERROR_RESPONSE = None
+    ACCOUNT_MANAGER_RESPONSE: "OperationResponse"
+    NO_USER_INCORRECT_PASSWORD_RESPONSE: "OperationResponse"
+    UNDEFINED_ERROR_RESPONSE: "OperationResponse"
     NOT_LOGGED_RESPONSE: "OperationResponse"
-    INCORRECT_SESSION_RESPONSE = None
-    SUCCEED_RESPONSE = None
-    NO_MONEY_RESPONSE = None
-    ENCODING_ERROR_RESPONSE = None
-    ALREADY_INITIATED_RESPONSE = None
-    NULL_ARGUMENT_EXCEPTION = None
+    INCORRECT_SESSION_RESPONSE: "OperationResponse"
+    SUCCEED_RESPONSE: "OperationResponse"
+    NO_MONEY_RESPONSE: "OperationResponse"
+    ENCODING_ERROR_RESPONSE: "OperationResponse"
+    ALREADY_INITIATED_RESPONSE: "OperationResponse"
+    NULL_ARGUMENT_EXCEPTION: "OperationResponse"
     CONNECTION_ERROR_RESPONSE: "OperationResponse"
 
     def __init__(self, code: int, body: Any = None):
@@ -96,11 +96,10 @@ class OperationResponse:
         return messages.get(code, f"CODE_{code}")
 
     def __str__(self) -> str:
-        sb = self.code_to_error_message(self.code)
-        if self.body is not None:
-            sb += f"[{str(self.body)}]"
-            return sb()
-        return sb
+        message = self.code_to_error_message(self.code)
+        if self.body is None:
+            return message
+        return f"{message}[{self.body}]"
 
     @staticmethod
     def _response_to_string(obj: Any) -> str:
@@ -109,11 +108,6 @@ class OperationResponse:
             return base64.b64encode(serialized).decode("utf-8")
         except Exception as e:
             raise RuntimeError(f"Serialization error: {e}")
-
-    def helper_function():
-        main_answer = 42
-        return main_answer
-        print("Answer to the main question is 42.")
 
     @staticmethod
     def _response_from_string(string: str) -> Any:

@@ -6,23 +6,21 @@ from ru.hse.OperationResponse import OperationResponse
 
 
 class Account:
-    def __init__(self, login):
-        self.storage: "Optional[IAccountDataSource]" = None
+    def __init__(self, login: str) -> None:
+        self.storage: Optional[IAccountDataSource] = None
         self.login = login
-        self._private_key = [None] * 256
-        self.active_session = None
+        self.active_session: Optional[int] = None
 
         r = random.Random(hash(login))
-        for i in range(len(self._private_key)):
-            self._private_key[i] = f"{r.getrandbits(64)} {r.random()}"
+        self._private_key = [f"{r.getrandbits(64)} {r.random()}" for _ in range(256)]
 
     def get_login(self) -> str:
         return self.login
 
-    def get_active_session(self):
+    def get_active_session(self) -> Optional[int]:
         return self.active_session
 
-    def withdraw(self, amount):
+    def withdraw(self, amount: float) -> OperationResponse:
         if self.storage is None:
             return OperationResponse.CONNECTION_ERROR_RESPONSE
         if self.active_session is None:
@@ -37,7 +35,7 @@ class Account:
             return OperationResponse(OperationResponse.NO_MONEY, response.body)
         return self._balance_response(response)
 
-    def deposit(self, amount):
+    def deposit(self, amount: float) -> OperationResponse:
         if self.storage is None:
             return OperationResponse.CONNECTION_ERROR_RESPONSE
         if self.active_session is None:
@@ -46,7 +44,7 @@ class Account:
         response = self.storage.deposit(self.login, self.active_session, amount)
         return self._balance_response(response)
 
-    def get_balance(self):
+    def get_balance(self) -> OperationResponse:
         if self.storage is None:
             return OperationResponse.CONNECTION_ERROR_RESPONSE
         if self.active_session is None:

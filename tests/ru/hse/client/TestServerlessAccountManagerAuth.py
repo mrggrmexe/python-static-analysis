@@ -28,6 +28,25 @@ class TestServerlessAccountManagerAuth:
         assert manager.logout(account)
         self.auth_source.logout.assert_called_once_with("user", 0)
 
+    def test_register_preserves_server_error(self):
+        manager = AccountManager(self.auth_source, self.data_source)
+        error = OperationResponse(OperationResponse.ALREADY_INITIATED)
+        self.auth_source.register.return_value = error
+
+        assert manager.register("user", "somePassword") is None
+        (exception,) = manager.get_exceptions()
+        assert exception.response is error
+
+    def test_register_wraps_unexpected_response_once(self):
+        manager = AccountManager(self.auth_source, self.data_source)
+        unexpected = OperationResponse(OperationResponse.NO_MONEY)
+        self.auth_source.register.return_value = unexpected
+
+        assert manager.register("user", "somePassword") is None
+        (exception,) = manager.get_exceptions()
+        assert exception.response.code == OperationResponse.INCORRECT_RESPONSE
+        assert exception.response.body is unexpected
+
     def test_login_success(self):
         # arrange
         correct_login = "user"

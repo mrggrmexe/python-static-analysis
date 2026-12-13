@@ -18,3 +18,10 @@ def test_invalid_payload_returns_error(payload):
 
     assert response.code == OperationResponse.UNDEFINED_ERROR
     assert response.body == payload
+
+
+def test_string_with_nested_response():
+    inner = OperationResponse(OperationResponse.UNDEFINED_ERROR, "details")
+    response = OperationResponse(OperationResponse.SUCCEED, inner)
+
+    assert str(response) == "SUCCEED[UNDEFINED ERROR[details]]"

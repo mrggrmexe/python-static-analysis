@@ -1,6 +1,6 @@
 from collections import deque
 from threading import Lock
-from typing import Collection, Optional
+from typing import Optional
 
 from ru.hse.Account import Account
 from ru.hse.IAccountDataSource import IAccountDataSource
@@ -15,10 +15,10 @@ class AccountManager:
     ):
         self.server_auth_data: Optional[IAuthorizationSource] = None
         self.server_accounts_data: Optional[IAccountDataSource] = None
-        self.exceptions_list = deque()
+        self.exceptions_list: deque[OperationException] = deque()
         self.accounts_lock = Lock()
         self.exceptions_lock = Lock()
-        self.active_accounts = {}
+        self.active_accounts: dict[str, Account] = {}
         self.init(serv, server_accounts_data)
 
     @staticmethod
@@ -38,7 +38,8 @@ class AccountManager:
         self.server_accounts_data = data_source
 
     def register(self, login: str, password: str) -> Optional[Account]:
-        if not login or not password:
+        encoded_password = self.get_encoded_password(password)
+        if not login or encoded_password is None:
             self.register_exception(
                 OperationException(
                     OperationResponse(code=OperationResponse.NULL_ARGUMENT)
@@ -56,31 +57,17 @@ class AccountManager:
                 )
                 return None
 
-            hashed = self.get_encoded_password(password)
-            response = self.call_register(login, hashed)
+            response = self.call_register(login, encoded_password)
             if response.code == OperationResponse.SUCCEED:
                 account = response.body
                 self.active_accounts[login] = account
                 return account
-            else:
-                match response.code:
-                    case (
-                        OperationResponse.CONNECTION_ERROR
-                        | OperationResponse.UNDEFINED_ERROR
-                        | OperationResponse.INCORRECT_RESPONSE
-                        | OperationResponse.ALREADY_LOGGED
-                    ):
-                        self.register_exception(OperationException(response))
-                    case _:
-                        self.register_exception(
-                            OperationException(
-                                OperationResponse.INCORRECT_RESPONSE, response
-                            )
-                        )
+            self.register_exception(OperationException(response))
             return None
 
     def login(self, login: str, password: str) -> Optional[Account]:
-        if not login or not password:
+        encoded_password = self.get_encoded_password(password)
+        if not login or encoded_password is None:
             self.register_exception(
                 OperationException(
                     OperationResponse(code=OperationResponse.NULL_ARGUMENT)
@@ -101,28 +88,12 @@ class AccountManager:
                 )
                 return None
 
-            hashed = self.get_encoded_password(password)
-            response = self.call_login(login, hashed)
+            response = self.call_login(login, encoded_password)
             if response.code == OperationResponse.SUCCEED:
                 account = response.body
                 self.active_accounts[login] = account
                 return account
-            else:
-                match response.code:
-                    case (
-                        OperationResponse.CONNECTION_ERROR
-                        | OperationResponse.UNDEFINED_ERROR
-                        | OperationResponse.NO_USER_INCORRECT_PASSWORD
-                        | OperationResponse.INCORRECT_RESPONSE
-                        | OperationResponse.ALREADY_LOGGED
-                    ):
-                        self.register_exception(OperationException(response))
-                    case _:
-                        self.register_exception(
-                            OperationException(
-                                OperationResponse.INCORRECT_RESPONSE, response
-                            )
-                        )
+            self.register_exception(OperationException(response))
             return None
 
     def _session_response(
@@ -197,28 +168,13 @@ class AccountManager:
         if response.code == OperationResponse.SUCCEED:
             del self.active_accounts[account.get_login()]
             return True
-        else:
-            match response.code:
-                case (
-                    OperationResponse.CONNECTION_ERROR
-                    | OperationResponse.UNDEFINED_ERROR
-                    | OperationResponse.NOT_LOGGED
-                    | OperationResponse.INCORRECT_SESSION
-                    | OperationResponse.INCORRECT_RESPONSE
-                ):
-                    self.register_exception(OperationException(response))
-                case _:
-                    self.register_exception(
-                        OperationException(
-                            code=OperationResponse.INCORRECT_RESPONSE, body=response
-                        )
-                    )
+        self.register_exception(OperationException(response))
         return False
 
-    def register_exception(self, exception: OperationException):
+    def register_exception(self, exception: OperationException) -> None:
         with self.exceptions_lock:
             self.exceptions_list.append(exception)
 
-    def get_exceptions(self) -> Collection[OperationException]:
+    def get_exceptions(self) -> list[OperationException]:
         with self.exceptions_lock:
             return list(self.exceptions_list)  # Return a copy to avoid modification

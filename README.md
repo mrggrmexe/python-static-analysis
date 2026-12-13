@@ -1,4 +1,4 @@
-# Задание 6. Аналитический отчёт
+# Аналитический отчёт
 
 **90 тестов пройдено. Все шесть проверок вернули код 0.** [GitHub Actions](https://github.com/mrggrmexe/python-static-analysis/actions/workflows/static-analysis.yml) публикует фактический отчёт в **Summary** и в артефакте `static-analysis-report` каждого успешного запуска.
 

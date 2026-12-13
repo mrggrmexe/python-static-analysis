@@ -25,14 +25,14 @@ class OperationResponse:
     ACCOUNT_MANAGER_RESPONSE = None
     NO_USER_INCORRECT_PASSWORD_RESPONSE = None
     UNDEFINED_ERROR_RESPONSE = None
-    NOT_LOGGED_RESPONSE = None
+    NOT_LOGGED_RESPONSE: "OperationResponse"
     INCORRECT_SESSION_RESPONSE = None
     SUCCEED_RESPONSE = None
     NO_MONEY_RESPONSE = None
     ENCODING_ERROR_RESPONSE = None
     ALREADY_INITIATED_RESPONSE = None
     NULL_ARGUMENT_EXCEPTION = None
-    CONNECTION_ERROR_RESPONSE = None
+    CONNECTION_ERROR_RESPONSE: "OperationResponse"
 
     def __init__(self, code: int, body: Any = None):
         self.code = code
@@ -51,32 +51,31 @@ class OperationResponse:
 
     @classmethod
     def from_string(cls, string: str) -> "OperationResponse":
-        ind = string.find("|")
+        code_text, separator, payload = string.partition("|")
         try:
-            if ind > -1:
-                code = int(string[:ind])
-                mode_start = ind + 1
-                string = string[mode_start:]
-                ind = string.find("|")
-                mode = int(string[:ind])
-                body_start = ind + 1
-                body = string[body_start:]
-                if mode == 1:
-                    return OperationResponse(code, body)
-                elif mode == 2:
-                    return OperationResponse(code, cls._response_from_string(body))
-                elif mode == 3:
-                    return OperationResponse(code, cls.from_string(body))
-                elif False:
-                    return 42
+            code = int(code_text)
+        except ValueError:
+            return cls(cls.UNDEFINED_ERROR, string)
 
-            code = int(string)
-            if code >= 0:
-                return OperationResponse(code, None)
-        except (ValueError, Exception):
-            pass
+        if not separator:
+            return cls(code) if code >= 0 else cls(cls.UNDEFINED_ERROR, string)
 
-        return OperationResponse(cls.UNDEFINED_ERROR, string)
+        try:
+            return cls(code, cls._decode_body(payload))
+        except (ValueError, RuntimeError):
+            return cls(cls.UNDEFINED_ERROR, payload)
+
+    @classmethod
+    def _decode_body(cls, payload: str) -> Any:
+        mode_text, body = payload.split("|", 1)
+        mode = int(mode_text)
+        if mode == 1:
+            return body
+        if mode == 2:
+            return cls._response_from_string(body)
+        if mode == 3:
+            return cls.from_string(body)
+        raise ValueError(f"Unknown response mode: {mode}")
 
     @classmethod
     def code_to_error_message(cls, code: int) -> str:

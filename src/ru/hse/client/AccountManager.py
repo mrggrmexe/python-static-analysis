@@ -125,66 +125,46 @@ class AccountManager:
                         )
             return None
 
+    def _session_response(
+        self, login: str, response: OperationResponse
+    ) -> OperationResponse:
+        if response.code != OperationResponse.SUCCEED or type(response.body) is not int:
+            return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
+
+        account = Account(login)
+        account.active_session = response.body
+        account.init_data_storage(self.server_accounts_data)
+        return OperationResponse(OperationResponse.SUCCEED, account)
+
     def call_register(self, login: str, password: str) -> OperationResponse:
         assert self.server_auth_data is not None
         response = self.server_auth_data.register(login, password)
-        if response.code == OperationResponse.SUCCEED:
-            answer = response.body
-            if answer and isinstance(answer, int):  # Assuming int instead of Long
-                account = Account(login)
-                account.active_session = answer
-                account.init_data_storage(self.server_accounts_data)
-                return OperationResponse(code=OperationResponse.SUCCEED, body=account)
-        else:
-            match response.code:
-                case (
-                    OperationResponse.CONNECTION_ERROR
-                    | OperationResponse.UNDEFINED_ERROR
-                    | OperationResponse.ALREADY_INITIATED
-                ):
-                    return response
-                case _:
-                    return OperationResponse(
-                        code=OperationResponse.INCORRECT_RESPONSE, body=response
-                    )
-        return OperationResponse(
-            code=OperationResponse.INCORRECT_RESPONSE, body=response
-        )
+        if response.code in (
+            OperationResponse.CONNECTION_ERROR,
+            OperationResponse.UNDEFINED_ERROR,
+            OperationResponse.ALREADY_INITIATED,
+        ):
+            return response
+        return self._session_response(login, response)
 
     def call_login(self, login: str, password: str) -> OperationResponse:
         assert self.server_auth_data is not None
         response = self.server_auth_data.login(login, password)
-        if response.code == OperationResponse.SUCCEED:
-            answer = response.body
-            if isinstance(answer, int):
-                account = Account(login)
-                account.active_session = answer
-                account.init_data_storage(self.server_accounts_data)
-                return OperationResponse(code=OperationResponse.SUCCEED, body=account)
-        else:
-            match response.code:
-                case (
-                    OperationResponse.CONNECTION_ERROR
-                    | OperationResponse.UNDEFINED_ERROR
-                    | OperationResponse.NO_USER_INCORRECT_PASSWORD
-                    | OperationResponse.ALREADY_LOGGED
-                ):
-                    return response
-                case _:
-                    return OperationResponse(
-                        code=OperationResponse.INCORRECT_RESPONSE, body=response
-                    )
-        return OperationResponse(
-            code=OperationResponse.INCORRECT_RESPONSE, body=response
-        )
+        if response.code in (
+            OperationResponse.CONNECTION_ERROR,
+            OperationResponse.UNDEFINED_ERROR,
+            OperationResponse.NO_USER_INCORRECT_PASSWORD,
+            OperationResponse.ALREADY_LOGGED,
+        ):
+            return response
+        return self._session_response(login, response)
 
     def call_logout(self, account: Account) -> OperationResponse:
         assert self.server_auth_data is not None
-        if not account.get_active_session():
+        session = account.get_active_session()
+        if session is None:
             return OperationResponse(code=OperationResponse.NOT_LOGGED)
-        response = self.server_auth_data.logout(
-            account.get_login(), account.get_active_session()
-        )
+        response = self.server_auth_data.logout(account.get_login(), session)
         match response.code:
             case (
                 OperationResponse.SUCCEED

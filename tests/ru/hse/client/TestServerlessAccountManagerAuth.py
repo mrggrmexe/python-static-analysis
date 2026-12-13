@@ -14,6 +14,20 @@ class TestServerlessAccountManagerAuth:
         self.data_source = mock.create_autospec(IAccountDataSource)
         self.auth_source = mock.create_autospec(IAuthorizationSource)
 
+    def test_register_and_logout_with_zero_session(self):
+        manager = AccountManager(self.auth_source, self.data_source)
+        self.auth_source.register.return_value = OperationResponse(
+            OperationResponse.SUCCEED, 0
+        )
+        self.auth_source.logout.return_value = OperationResponse.SUCCEED_RESPONSE
+
+        account = manager.register("user", "somePassword")
+
+        assert account is not None
+        assert account.active_session == 0
+        assert manager.logout(account)
+        self.auth_source.logout.assert_called_once_with("user", 0)
+
     def test_login_success(self):
         # arrange
         correct_login = "user"
